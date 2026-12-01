@@ -313,3 +313,123 @@ VALUES
 
 SELECT * FROM tbl_livro_autor;
 
+-- as consultas
+--1. Contagem total: Quantos clientes estão cadastrados no sistema?
+SELECT COUNT(*) AS TotalClientes 
+FROM tbl_cliente;
+
+--2. Soma de estoque: Quantidade total de livros em estoque?
+SELECT SUM(QntEstoque) AS TotalEstoque 
+FROM tbl_livro;
+
+--3. Preço mínimo: O menor preço de venda atual entre os livros?
+SELECT AVG(PrecoUnitarioVenda) AS MediaPrecoUnitario 
+FROM tbl_itempedido;
+
+--4. Preço máximo: O maior valor total já registrado em um único pedido?
+SELECT MAX(ValorTotal) AS MaiorValorPedido 
+FROM tbl_pedido;
+
+--5. Média de valores: A média do preço unitário de venda nos itens de pedidos?
+SELECT AVG(PrecoUnitarioVenda) AS MediaPrecoUnitario 
+FROM tbl_itempedido;
+
+--6. Ano mais antigo: Qual é o ano de publicação do livro mais antigo da livraria?
+SELECT MIN(AnoPublicacao) AS AnoLivroMaisAntigo 
+FROM tbl_livro;
+
+--7. Livros por editora (1 JOIN): Liste o nome de cada editora e a quantidade total de títulos diferentes que ela publica.
+SELECT e.NomeEmpresa, COUNT(l.ISBN) AS TotalTitulos
+FROM tbl_editora e
+LEFT JOIN tbl_livro l ON e.Id_editora = l.Id_editora
+GROUP BY e.NomeEmpresa;
+
+--8. Pedidos por cliente (1 JOIN): Exiba o nome completo de cada cliente e o total de pedidos que ele já realizou.
+SELECT c.NomeCompleto, COUNT(p.Id_Pedido) AS TotalPedidos
+FROM tbl_cliente c
+LEFT JOIN tbl_pedido p ON c.Id_Cliente = p.Id_Cliente
+GROUP BY c.NomeCompleto;
+
+--9. Gasto total por cliente (1 JOIN): Mostrar o nome completo de cada cliente e a soma do valor total de todos os seus pedidos.
+SELECT c.NomeCompleto, SUM(p.ValorTotal) AS GastoTotal
+FROM tbl_cliente c
+LEFT JOIN tbl_pedido p ON c.Id_Cliente = p.Id_Cliente
+GROUP BY c.NomeCompleto;
+
+--10. Estoque por editora (1 JOIN): Liste o nome da empresa de cada editora e a soma da quantidade em estoque de seus livros.
+SELECT e.NomeEmpresa, SUM(l.QntEstoque) AS SomaEstoque
+FROM tbl_editora e
+LEFT JOIN tbl_livro l ON e.Id_editora = l.Id_editora
+GROUP BY e.NomeEmpresa;
+
+--11. Média de preço por editora: Liste o nome de cada editora e a média de PrecoVendaAtual dos seus livros, considerando apenas livros publicados a partir do ano de 2020.
+SELECT e.NomeEmpresa, AVG(l.PrecoVendaAtual) AS MediaPreco
+FROM tbl_editora e
+INNER JOIN tbl_livro l ON e.Id_editora = l.Id_editora
+WHERE l.AnoPublicacao >= 2020
+GROUP BY e.NomeEmpresa;
+
+--12. Ticket médio por cliente: Exiba o nome completo dos clientes e o valor médio de seus pedidos, mostrando apenas os clientes que possuem um gasto médio acima de R$ 150,00.
+SELECT c.NomeCompleto, AVG(p.ValorTotal) AS ValorMedio
+FROM tbl_cliente c
+LEFT JOIN tbl_pedido p ON c.Id_Cliente = p.Id_Cliente
+GROUP BY c.NomeCompleto
+HAVING AVG(p.ValorTotal) > 150.00;
+
+--13. Livros por autor (N:N): Liste o nome completo de cada autor e a quantidade de livros que ele escreveu (utilizando a tabela associativa LIVRO_AUTOR).
+SELECT a.NomeCompleto, COUNT(la.ISBN) AS TotalLivros
+FROM tbl_autor a
+LEFT JOIN tbl_livro_autor la ON a.Id_autor = la.Id_autor
+GROUP BY a.NomeCompleto;
+
+--14. Unidades vendidas por título: Mostre o título de cada livro e a soma total de unidades vendidas (Quantidade) em todos os pedidos.
+SELECT l.Titulo, SUM(i.Quantidade) AS UnidadesVendidas
+FROM tbl_livro l
+LEFT JOIN tbl_itempedido i ON l.ISBN = i.ISBN
+GROUP BY l.Titulo;
+
+--15. Maior pedido por cliente: Liste o nome completo de cada cliente e o valor do pedido mais caro que ele já fez, exibindo apenas clientes que realizaram mais de 2 pedidos.
+SELECT c.NomeCompleto, MAX(p.ValorTotal) AS ValorMaisCaro
+FROM tbl_cliente c
+JOIN tbl_pedido p ON c.Id_Cliente = p.Id_Cliente
+GROUP BY c.NomeCompleto
+HAVING COUNT(p.Id_Pedido) > 2;
+
+--16. Faturamento real por editora: Calcule o faturamento total gerado por cada editora com base nos itens efetivamente vendidos (SUM(Quantidade * PreçoUnitárioVenda)), exibindo o nome da editora e o valor faturado.
+SELECT e.NomeEmpresa, SUM(i.Quantidade * i.PrecoUnitarioVenda) AS FaturamentoReal
+FROM tbl_editora e
+JOIN tbl_livro l ON e.Id_editora = l.Id_editora
+JOIN tbl_itempedido i ON l.ISBN = i.ISBN
+GROUP BY e.NomeEmpresa;
+
+--17. Faturamento por autor: Liste o nome completo de cada autor e o valor total arrecadado com a venda de seus livros (Quantidade * PreçoUnitárioVenda), ordenando do autor mais rentável para o menos rentável.
+SELECT a.NomeCompleto, SUM(i.Quantidade * i.PrecoUnitarioVenda) AS ArrecadacaoTotal
+FROM tbl_autor a
+JOIN tbl_livro_autor la ON a.Id_autor = la.Id_autor
+JOIN tbl_livro l ON la.ISBN = l.ISBN
+JOIN tbl_itempedido i ON l.ISBN = i.ISBN
+GROUP BY a.NomeCompleto
+ORDER BY ArrecadacaoTotal DESC;
+
+--18. Volume de compras por cliente: Mostre o nome completo de cada cliente e a soma total de exemplares (Quantidade) que ele já comprou somando todos os seus pedidos.
+SELECT c.NomeCompleto, SUM(i.Quantidade) AS TotalExemplaresComprados
+FROM tbl_cliente c
+JOIN tbl_pedido p ON c.Id_Cliente = p.Id_Cliente
+JOIN tbl_itempedido i ON p.Id_Pedido = i.Id_Pedido
+GROUP BY c.NomeCompleto;
+
+--19. Média de unidades por pedido de autor: Liste o nome dos autores brasileiros (Nacionalidade = 'Brasileira') e a média de exemplares vendidos por item de pedido de suas obras, filtrando apenas autores que já venderam mais de 50 unidades no total.
+SELECT a.NomeCompleto, AVG(CAST(i.Quantidade AS FLOAT)) AS MediaExemplaresPorItem
+FROM tbl_autor a
+JOIN tbl_livro_autor la ON a.Id_autor = la.Id_autor
+JOIN tbl_itempedido i ON la.ISBN = i.ISBN
+WHERE a.Nacionalidade IN ('Brasileiro', 'Brasileira')
+GROUP BY a.NomeCompleto
+HAVING SUM(i.Quantidade) > 50;
+
+--20. Amplitude de preços vendidos por livro: Para cada livro que já foi vendido pelo menos 3 vezes (em 3 itens de pedido diferentes), exiba o título do livro, o menor preço unitário pelo qual ele já foi vendido e o maior preço unitário pelo qual ele já foi vendido.
+SELECT l.Titulo, MIN(i.PrecoUnitarioVenda) AS MenorPrecoVendido, MAX(i.PrecoUnitarioVenda) AS MaiorPrecoVendido
+FROM tbl_livro l
+JOIN tbl_itempedido i ON l.ISBN = i.ISBN
+GROUP BY l.Titulo
+HAVING COUNT(i.Id_ItemPedido) >= 3;
